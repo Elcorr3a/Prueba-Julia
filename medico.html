@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asistente UCI · IA Enfermería</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #060d14;
+      --surface: #0d1a2a;
+      --border: #1e3a5f;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --text-dimmer: #475569;
+      --blue: #0ea5e9;
+      --blue-light: #7dd3fc;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'IBM Plex Sans', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      padding-bottom: 60px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #0a1628 0%, #0d2040 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 20px rgba(14,165,233,0.4);
+      flex-shrink: 0;
+    }
+    .header-title { font-size: 20px; font-weight: 700; color: #f0f9ff; letter-spacing: -0.01em; }
+    .header-sub { font-size: 13px; color: var(--blue-light); margin-top: 2px; font-family: var(--mono); }
+    .header-status { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .status-label { font-size: 12px; color: #22c55e; font-family: var(--mono); }
+
+    /* Layout */
+    .main { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .panel-title {
+      font-size: 13px; font-weight: 700; color: var(--blue-light);
+      letter-spacing: 0.08em; text-transform: uppercase;
+      margin-bottom: 20px; font-family: var(--mono);
+    }
+    .panel-title--dim { color: var(--text-muted); }
+
+    /* Field grid */
+    .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+
+    /* Form elements */
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      color: var(--blue-light);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      margin-bottom: 5px; font-family: var(--mono);
+    }
+    .input-wrap { display: flex; align-items: center; gap: 8px; }
+    .unit { color: var(--text-dim); font-size: 13px; min-width: 36px; font-family: var(--mono); }
+
+    input[type="number"], select, textarea {
+      background: #0d1117;
+      border: 1px solid #2a3a4a;
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 15px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: var(--mono);
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+    input::placeholder, textarea::placeholder { color: #334155; }
+    textarea { resize: vertical; height: 72px; line-height: 1.5; }
+    select { cursor: pointer; }
+
+    .hint { font-size: 11px; color: var(--text-dimmer); font-family: var(--mono); margin-top: 4px; }
+
+    /* Right column */
+    .right-col { display: flex; flex-direction: column; gap: 20px; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 12px; }
+    .btn-analyze {
+      flex: 1;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border: none; border-radius: 12px;
+      color: #fff; font-weight: 700; font-size: 15px;
+      padding: 14px 0; cursor: pointer;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 20px rgba(14,165,233,0.35);
+      transition: opacity 0.15s, transform 0.1s;
+      font-family: var(--sans);
+    }
+    .btn-reset {
+      background: #1e3a5f; border: none; border-radius: 12px;
+      color: var(--blue-light); font-weight: 600; font-size: 14px;
+      padding: 14px 20px; cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      font-family: var(--sans);
+    }
+    .btn-analyze:hover, .btn-reset:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    /* Result panel */
+    .result {
+      border-radius: 16px;
+      padding: 20px;
+      animation: fadeIn 0.3s ease;
+      display: none;
+    }
+    .result.show { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+
+    .result-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .badge {
+      border-radius: 8px; padding: 4px 12px;
+      font-size: 12px; font-weight: 800; color: #000;
+      letter-spacing: 0.08em; font-family: var(--mono);
+    }
+    .badge-sub { font-size: 12px; font-family: var(--mono); }
+
+    .msg {
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      padding: 10px 14px; margin-bottom: 10px;
+      font-size: 13px; color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* Params table */
+    .params { margin-top: 14px; }
+    .param-row {
+      display: flex; justify-content: space-between;
+      padding: 5px 0; border-bottom: 1px solid #1e293b; font-size: 13px;
+    }
+    .param-name { color: var(--text-muted); }
+    .param-val { font-weight: 700; font-family: var(--mono); }
+    .param-val.critical { color: #ef4444; }
+    .param-val.warning { color: #f97316; }
+    .param-val.ok { color: #22c55e; font-weight: 400; }
+
+    /* Trends */
+    .trends { margin-top: 14px; }
+    .trend-label {
+      font-size: 11px; color: var(--text-dim); font-family: var(--mono);
+      margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .trend-row { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 13px; }
+    .trend-arrow { font-weight: 700; }
+    .trend-arrow.concerning { color: #f97316; }
+    .trend-arrow.normal { color: var(--text-dim); }
+    .trend-text.concerning { color: #fdba74; }
+    .trend-text.normal { color: var(--text-muted); }
+
+    /* Disclaimer */
+    .disclaimer {
+      margin-top: 16px; padding: 10px 14px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px; font-size: 11px;
+      color: var(--text-dimmer); font-style: italic; line-height: 1.6;
+    }
+
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+      .fields-grid { grid-template-columns: 1fr 1fr; }
+      .header { padding: 18px 20px; }
+      .main { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">🏥</div>
+    <div>
+      <div class="header-title">Asistente UCI · IA Enfermería</div>
+      <div class="header-sub">Apoyo clínico · No sustituye el juicio enfermero</div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot"></div>
+      <span class="status-label">ACTIVO</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="grid">
+
+      <!-- Left panel: current vitals -->
+      <div class="panel">
+        <div class="panel-title">📊 Constantes Actuales</div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label>TA Sistólica</label>
+            <div class="input-wrap">
+              <input type="number" id="ta_sistolica" placeholder="120" />
+              <span class="unit">mmHg</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>TA Diastólica</label>
+            <div class="input-wrap">
+              <input type="number" id="ta_diastolica" placeholder="80" />
+              <span class="unit">mmHg</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Frec. Cardíaca</label>
+            <div class="input-wrap">
+              <input type="number" id="fc" placeholder="72" />
+              <span class="unit">lpm</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Frec. Respiratoria</label>
+            <div class="input-wrap">
+              <input type="number" id="fr" placeholder="16" />
+              <span class="unit">rpm</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>SatO₂</label>
+            <div class="input-wrap">
+              <input type="number" id="sato2" placeholder="98" />
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Temperatura</label>
+            <div class="input-wrap">
+              <input type="number" id="temperatura" placeholder="36.5" step="0.1" />
+              <span class="unit">°C</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>🧠 Estado de Conciencia</label>
+          <select id="conciencia">
+            <option value="alerta">Alerta</option>
+            <option value="somnoliento">Somnoliento</option>
+            <option value="confuso">Confuso / Desorientado</option>
+            <option value="estuporoso">Estuporoso</option>
+            <option value="coma">Coma</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>📝 Cambios observados (libre)</label>
+          <textarea id="cambios" placeholder="Ej: piel fría, edemas en MMII, agitación..."></textarea>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div class="right-col">
+
+        <!-- Previous shift panel -->
+        <div class="panel">
+          <div class="panel-title panel-title--dim">🕐 Valores Turno Anterior</div>
+          <div class="fields-grid">
+            <div class="field">
+              <label>TA Sistólica</label>
+              <div class="input-wrap">
+                <input type="number" id="previo_ta_sistolica" placeholder="—" />
+                <span class="unit">mmHg</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Frec. Cardíaca</label>
+              <div class="input-wrap">
+                <input type="number" id="previo_fc" placeholder="—" />
+                <span class="unit">lpm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Frec. Respiratoria</label>
+              <div class="input-wrap">
+                <input type="number" id="previo_fr" placeholder="—" />
+                <span class="unit">rpm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>SatO₂</label>
+              <div class="input-wrap">
+                <input type="number" id="previo_sato2" placeholder="—" />
+                <span class="unit">%</span>
+              </div>
+            </div>
+          </div>
+          <p class="hint">Opcional · Permite detectar tendencias</p>
+        </div>
+
+        <!-- Buttons -->
+        <div class="btn-row">
+          <button class="btn-analyze" onclick="analyze()">🔍 Analizar Paciente</button>
+          <button class="btn-reset" onclick="resetAll()">↺ Reset</button>
+        </div>
+
+        <!-- Result -->
+        <div class="result" id="result"></div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  const normals = {
+    ta_sistolica:  { min: 90,   max: 140,   label: 'TA Sistólica',       unit: 'mmHg' },
+    ta_diastolica: { min: 60,   max: 90,    label: 'TA Diastólica',      unit: 'mmHg' },
+    fc:            { min: 60,   max: 100,   label: 'FC',                 unit: 'lpm'  },
+    fr:            { min: 12,   max: 20,    label: 'FR',                 unit: 'rpm'  },
+    sato2:         { min: 95,   max: 100,   label: 'SatO₂',             unit: '%'    },
+    temperatura:   { min: 36,   max: 37.5,  label: 'Temperatura',        unit: '°C'   },
+  };
+
+  const statusColors = {
+    critico:    { bg: '#1a0505', border: '#ef4444', badge: '#ef4444', text: '#fca5a5' },
+    alerta:     { bg: '#1a0e00', border: '#f97316', badge: '#f97316', text: '#fdba74' },
+    vigilancia: { bg: '#0e1200', border: '#eab308', badge: '#eab308', text: '#fde047' },
+    normal:     { bg: '#001a0a', border: '#22c55e', badge: '#22c55e', text: '#86efac' },
+  };
+
+  const nivelLabels = {
+    critico: 'CRÍTICO', alerta: 'ALERTA', vigilancia: 'VIGILANCIA', normal: 'NORMAL'
+  };
+
+  function val(id) {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  function getStatus(key, v) {
+    const r = normals[key];
+    if (!r || v === '' || isNaN(v)) return null;
+    v = parseFloat(v);
+    if (key === 'sato2') {
+      if (v < 90) return 'critical';
+      if (v < 95) return 'warning';
+      return 'ok';
+    }
+    if (key === 'temperatura') {
+      if (v >= 38.5 || v < 35.5) return 'critical';
+      if (v >= 37.5 || v < 36)   return 'warning';
+      return 'ok';
+    }
+    const span = r.max - r.min;
+    if (v < r.min - span * 0.15 || v > r.max + span * 0.15) return 'critical';
+    if (v < r.min || v > r.max) return 'warning';
+    return 'ok';
+  }
+
+  function getTendencia(actual, previo) {
+    if (!actual || !previo || isNaN(actual) || isNaN(previo)) return null;
+    const diff = parseFloat(actual) - parseFloat(previo);
+    const pct  = Math.abs(diff) / parseFloat(previo);
+    if (pct < 0.05) return 'estable';
+    return diff > 0 ? 'subiendo' : 'bajando';
+  }
+
+  function analyzeData(values) {
+    const alerts = [], warnings = [], ok = [];
+
+    Object.keys(normals).forEach(key => {
+      if (values[key] === '') return;
+      const status = getStatus(key, values[key]);
+      const entry = { label: normals[key].label, val: values[key], unit: normals[key].unit, key };
+      if (status === 'critical') alerts.push(entry);
+      else if (status === 'warning') warnings.push(entry);
+      else if (status === 'ok') ok.push(entry);
+    });
+
+    const tendencias = [];
+    const trendMap = [
+      { current: 'fr',           prev: 'previo_fr',           label: 'FR',           preocupante: 'subiendo' },
+      { current: 'sato2',        prev: 'previo_sato2',        label: 'SatO₂',       preocupante: 'bajando'  },
+      { current: 'fc',           prev: 'previo_fc',           label: 'FC',           preocupante: null       },
+      { current: 'ta_sistolica', prev: 'previo_ta_sistolica', label: 'TA Sistólica', preocupante: 'bajando'  },
+    ];
+    trendMap.forEach(({ current, prev, label, preocupante }) => {
+      const tend = getTendencia(values[current], values[prev]);
+      if (tend && tend !== 'estable') {
+        tendencias.push({ label, tend, concerning: preocupante && tend === preocupante });
+      }
+    });
+
+    let nivel = 'normal';
+    if (alerts.length >= 2) nivel = 'critico';
+    else if (alerts.length === 1 || warnings.length >= 2) nivel = 'alerta';
+    else if (warnings.length === 1 || tendencias.some(t => t.concerning)) nivel = 'vigilancia';
+
+    const mensajes = [];
+    if (nivel === 'critico')    mensajes.push('⚠️ Se detectan múltiples parámetros fuera de rango crítico. Valoración inmediata recomendada.');
+    else if (nivel === 'alerta')    mensajes.push('🔶 Parámetros alterados detectados. Se recomienda reevaluación y considerar aviso médico.');
+    else if (nivel === 'vigilancia') mensajes.push('👁️ Cambios sutiles observados. Mantener vigilancia estrecha y registrar evolución.');
+    else                             mensajes.push('✅ Constantes dentro de rangos normales. Continuar monitorización habitual.');
+
+    const concerningTrends = tendencias.filter(t => t.concerning);
+    if (concerningTrends.length > 0) {
+      mensajes.push(`📈 Tendencia preocupante en: ${concerningTrends.map(t => `${t.label} (${t.tend})`).join(', ')}. Comparar con turno anterior.`);
+    }
+
+    const concMap = { somnoliento: 'somnolencia', confuso: 'confusión', estuporoso: 'estupor', coma: 'COMA' };
+    if (values.conciencia !== 'alerta') {
+      mensajes.push(`🧠 Nivel de conciencia alterado: ${concMap[values.conciencia] || values.conciencia}. Documentar y vigilar evolución neurológica.`);
+    }
+
+    if (values.cambios && values.cambios.length > 3) {
+      mensajes.push(`📋 Observación registrada: "${values.cambios}"`);
+    }
+
+    return { alerts, warnings, ok, tendencias, nivel, mensajes };
+  }
+
+  function analyze() {
+    const values = {
+      ta_sistolica:        val('ta_sistolica'),
+      ta_diastolica:       val('ta_diastolica'),
+      fc:                  val('fc'),
+      fr:                  val('fr'),
+      sato2:               val('sato2'),
+      temperatura:         val('temperatura'),
+      conciencia:          val('conciencia') || 'alerta',
+      cambios:             val('cambios'),
+      previo_ta_sistolica: val('previo_ta_sistolica'),
+      previo_fc:           val('previo_fc'),
+      previo_fr:           val('previo_fr'),
+      previo_sato2:        val('previo_sato2'),
+    };
+
+    const r = analyzeData(values);
+    const c = statusColors[r.nivel];
+    const el = document.getElementById('result');
+
+    let html = `
+      <div class="result-header">
+        <span class="badge" style="background:${c.badge}">${nivelLabels[r.nivel]}</span>
+        <span class="badge-sub" style="color:${c.text}">Análisis IA</span>
+      </div>`;
+
+    r.mensajes.forEach(m => {
+      html += `<div class="msg" style="border-left:3px solid ${c.border}">${m}</div>`;
+    });
+
+    if (r.alerts.length || r.warnings.length || r.ok.length) {
+      html += '<div class="params">';
+      r.alerts.forEach(a => {
+        html += `<div class="param-row"><span class="param-name">${a.label}</span><span class="param-val critical">${a.val} ${a.unit} ⚠️</span></div>`;
+      });
+      r.warnings.forEach(w => {
+        html += `<div class="param-row"><span class="param-name">${w.label}</span><span class="param-val warning">${w.val} ${w.unit} 🔶</span></div>`;
+      });
+      r.ok.forEach(o => {
+        html += `<div class="param-row"><span class="param-name">${o.label}</span><span class="param-val ok">${o.val} ${o.unit} ✓</span></div>`;
+      });
+      html += '</div>';
+    }
+
+    if (r.tendencias.length > 0) {
+      html += `<div class="trends">
+        <div class="trend-label">Tendencias vs. turno anterior</div>`;
+      r.tendencias.forEach(t => {
+        const cls = t.concerning ? 'concerning' : 'normal';
+        const arrow = t.tend === 'subiendo' ? '↑' : '↓';
+        html += `<div class="trend-row">
+          <span class="trend-arrow ${cls}">${arrow}</span>
+          <span class="trend-text ${cls}">${t.label} ${t.tend}</span>
+        </div>`;
+      });
+      html += '</div>';
+    }
+
+    html += `<div class="disclaimer">⚕️ Esta herramienta es un apoyo para la organización de la información. El juicio clínico y la decisión corresponden siempre a la enfermera.</div>`;
+
+    el.style.background = c.bg;
+    el.style.border = `2px solid ${c.border}`;
+    el.innerHTML = html;
+    el.classList.add('show');
+  }
+
+  function resetAll() {
+    ['ta_sistolica','ta_diastolica','fc','fr','sato2','temperatura','cambios',
+     'previo_ta_sistolica','previo_fc','previo_fr','previo_sato2'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    document.getElementById('conciencia').value = 'alerta';
+    const r = document.getElementById('result');
+    r.classList.remove('show');
+    r.innerHTML = '';
+  }
+</script>
+</body>
+</html>
